@@ -1,3 +1,32 @@
+This fork has been made to be adapted to the TS0222 lux sensor.
+
+The motivation is that I originally had the indoor version. _TZ3000_hy6ncvmw https://www.aliexpress.com/item/1005009463501081.html But it did not fair well when I wanted to use it outdoors. So I bought the outdoor version _TZ3000_7kscdesh https://www.aliexpress.com/item/1005010594348701.html. But it is arbitrarily limited to 1000 lux even though the sensor (and as far as I can tell the schematic) are the same.
+
+The sensor is a OPT3002. Which I believe is the same in both units.  The indoor unit can reach 10,000 lux so no reason the outdoor can't too.
+
+Plan is to setup interrupts to wake the MCU any time the light value changes by a tolerance.  The original work has a similar function wrt temperature.
+
+The OPT3002 measures irradiance (in nW/cm^2) not luminance. However the sensors response loosly matches the CIE 1931 luminocity function which means we can use the conversion factor  1 W/m^2 = 683.002 lux or 1nW/cm^2 = 6.83002*10^-3 lux.
+
+The OPT3002 LSB scale is calculated as follows. LSB_Size = 2^E[3:0] * 1.2 [nW/cm^2]  where E is the 4 bit nibble in the MSB of the result register.  Setting a fixed scale sets that nibble to 0 for ease of calculation.  If we want a LSB which is about 1 lux that would result in E = log2(1/6.83002*10^-3 * 1.2) ~ 7.
+This results in a single lux per digit scale and a full scale range of 4300 lux. This is better than before but ideally this is 10,000 lux or better.  Since a fixed range is desireable for calculations I will stick to a fixed scale and sacrifice precision for range.  I will select E = 9, LSB_Scale = 4.196 lux, FSR = 17,184 lux.  With a plan to add manual scale adjustment through zigbee.
+
+## TS0222 Indoor _TZ3000_hy6ncvmw
+
+This unit was used for initial firmware development.
+
+The pinout is as follows:
+
+* C0 - Switch (Active Low)
+* D2 - LED (Active Low)
+* OPT3002
+  * C2 - SDA
+  * D7 - INT
+  * C3 - SCL
+
+The original readme is below.
+
+
 # Zigbee 3.0 Firmware for original LYWSD03MMC Sensor
 
 This repository contains the Zigbee firmware for Xiaomi LYWSD03MMC Bluetooth temperature and humidity sensor.
